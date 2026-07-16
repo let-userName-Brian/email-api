@@ -8,6 +8,7 @@ from sqlmodel import Session, select
 
 from app.auth import Principal, current_principal
 from app.db import get_session
+from app.engine.validation import raise_if_invalid
 from app.models import Flow, Mailbox
 from app.schemas import FlowCreate, FlowUpdate
 from app.mailbox_access import get_user_mailbox_by_email, user_mailbox_ids
@@ -80,11 +81,14 @@ def create_flow(
         mailbox = _mailbox_for(session, target_email)
     if not mailbox:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, f"Mailbox {target_email!r} is not integrated")
+    document = body.document or {}
+    if document.get("nodes"):
+        raise_if_invalid(document)
     flow = Flow(
         mailbox_id=mailbox.id,
         owner_email=principal.email,
         name=body.name.strip() or "Untitled flow",
-        document=body.document or {},
+        document=document,
     )
     session.add(flow)
     session.commit()
@@ -115,6 +119,8 @@ def update_flow(
     if body.active is not None:
         flow.active = body.active
     if body.document is not None:
+        if body.document.get("nodes"):
+            raise_if_invalid(body.document)
         flow.document = body.document
     flow.updated_at = datetime.utcnow()
     session.add(flow)
