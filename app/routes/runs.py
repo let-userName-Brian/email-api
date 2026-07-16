@@ -17,6 +17,7 @@ from app.auth import Principal, current_principal
 from app.db import get_session
 from app.engine.context import NodeDeps
 from app.engine.interpreter import run_flow, run_flow_events
+from app.engine.validation import raise_if_invalid
 from app.models import ClassificationTemplate, Flow, Mailbox, ReplyTemplate, Run
 from app.services import graph_client, litellm_client, owui_client
 from app.mailbox_access import get_user_mailbox_by_email, user_mailboxes, user_mailbox_ids
@@ -65,6 +66,7 @@ def _resolve_dry_run(
     document = body.document if body.document is not None else (flow.document if flow else None)
     if not document or not (document.get("nodes")):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "No flow document with nodes to run")
+    raise_if_invalid(document)
 
     mailbox_email = _mailbox_email_for_run(session, principal, flow, body.mailbox_email)
     if not principal.is_admin:
