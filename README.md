@@ -7,9 +7,8 @@ engine** in **dry-run only** mode. Classify + summarize nodes call Open WebUI
 for real; file + reply nodes are **simulated** (no mail is ever modified). Core
 Graph / OWUI / LLM logic is ported from `ccais-email-service`.
 
-> Demo scope: SQLite (no Postgres), inline synchronous dry-run (no Redis/queue),
-> mock login (no real PIV/Entra), read-only Graph against user-linked mailboxes.
-
+> Production path: Postgres via Alembic migrations. Still demo-scoped for auth
+> (mock login), Graph (ROPC), and inline dry-run — see PRODUCTION.md for the rest.
 ## Layout
 
 ```
@@ -38,10 +37,17 @@ python -m venv .venv
 # Windows: .venv\Scripts\activate     macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
 
-cp .env.example .env    # then fill in AZURE_*/GRAPH_*/OWUI_*/LITELLM_*
+cp .env.example .env    # set DATABASE_URL + AZURE_*/GRAPH_*/OWUI_*/LITELLM_*
+
+# Apply schema (required — the app no longer runs create_all on startup)
+alembic upgrade head
 
 uvicorn app.main:app --reload --port 8000
 ```
+
+`DATABASE_URL` should be Postgres, e.g.
+`postgresql+psycopg://user:pass@localhost:5432/ccais`. After model changes:
+`alembic revision --autogenerate -m "…"` then `alembic upgrade head`.
 
 Open http://localhost:8000/docs for the interactive API, or
 http://localhost:8000/api/health to confirm config is loaded.

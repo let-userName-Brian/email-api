@@ -1,32 +1,27 @@
-"""SQLite engine + session helpers for the demo (prod swaps to Postgres)."""
+"""Database engine + session helpers. Schema is managed by Alembic."""
 from __future__ import annotations
-
 from collections.abc import Iterator
-
 from sqlalchemy import text
-from sqlmodel import Session, SQLModel, create_engine
-
+from sqlmodel import Session, create_engine
 from app.settings import settings
 
-_connect_args = {"check_same_thread": False} if settings.database_url.startswith("sqlite") else {}
-engine = create_engine(settings.database_url, echo=False, connect_args=_connect_args)
+_is_sqlite = settings.database_url.startswith("sqlite")
+_connect_args = {"check_same_thread": False} if _is_sqlite else {}
+_engine_kwargs: dict = {
+    "echo": False,
+    "connect_args": _connect_args,
+}
+if not _is_sqlite:
+    _engine_kwargs["pool_pre_ping"] = True
+
+engine = create_engine(settings.database_url, **_engine_kwargs)
 
 
 def init_db() -> None:
-    import app.models  # noqa: F401  (register tables)
-    SQLModel.metadata.create_all(engine)
-    _sqlite_add_missing_columns()
+    import app.models  # noqa: F401
 
-
-def _sqlite_add_missing_columns() -> None:
-    if not settings.database_url.startswith("sqlite"):
-        return
     with engine.connect() as conn:
-        rows = conn.execute(text("PRAGMA table_info(flow)")).fetchall()
-        cols = {r[1] for r in rows}
-        if "owner_email" not in cols:
-            conn.execute(text("ALTER TABLE flow ADD COLUMN owner_email VARCHAR"))
-            conn.commit()
+        conn.execute(text("SELECT 1"))
 
 
 def get_session() -> Iterator[Session]:

@@ -1,19 +1,21 @@
-"""SQLModel tables for the demo.
+"""SQLModel tables for the platform.
 
-Registry: Tenant -> Mailbox -> Flow, plus Template (gallery), Run (dry-run
-history), and Team / TeamMember / TeamFlow for group-based sharing.
+Registry: Tenant -> Mailbox -> Flow, plus Template (gallery), Run history,
+and Team / TeamMember / TeamFlow for group-based sharing.
 
-Flow documents and run results are JSON columns (Postgres JSONB later).
-Team tables are the Alembic baseline when cutting over from create_all.
+Schema changes go through Alembic (see alembic/). JSON columns use JSONB on
+Postgres and JSON on SQLite.
 """
 from __future__ import annotations
 
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import Column, UniqueConstraint
-from sqlalchemy.types import JSON
+from sqlalchemy import JSON, Column, UniqueConstraint
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Field, SQLModel
+
+JsonType = JSON().with_variant(JSONB(), "postgresql")
 
 
 def _now() -> datetime:
@@ -85,7 +87,7 @@ class Flow(SQLModel, table=True):
     owner_email: str | None = Field(default=None, index=True)
     name: str
     active: bool = False
-    document: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))
+    document: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JsonType))
     created_at: datetime = Field(default_factory=_now)
     updated_at: datetime = Field(default_factory=_now)
 
@@ -106,7 +108,7 @@ class Template(SQLModel, table=True):
     key: str = Field(index=True)
     name: str
     description: str = ""
-    document: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))
+    document: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JsonType))
 
 
 class ReplyTemplate(SQLModel, table=True):
@@ -136,7 +138,7 @@ class Run(SQLModel, table=True):
     mailbox_email: str = ""
     status: str = "ok"
     dry_run: bool = True
-    result: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))
+    result: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JsonType))
     created_at: datetime = Field(default_factory=_now)
 
 
@@ -171,6 +173,6 @@ class RagChunk(SQLModel, table=True):
     folder: str = ""
     chunk_index: int = 0
     content: str = ""
-    metadata_json: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))
-    embedding: list[float] = Field(default_factory=list, sa_column=Column(JSON))
+    metadata_json: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JsonType))
+    embedding: list[float] = Field(default_factory=list, sa_column=Column(JsonType))
     created_at: datetime = Field(default_factory=_now)

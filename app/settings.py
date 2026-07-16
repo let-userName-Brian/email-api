@@ -69,7 +69,10 @@ def get_settings() -> Settings:
         litellm_api_key=_get("LITELLM_API_KEY"),
         litellm_default_model=_get("LITELLM_DEFAULT_MODEL"),
         litellm_embedding_model=_get("LITELLM_EMBEDDING_MODEL", "text-embedding-3-small"),
-        database_url=_get("DATABASE_URL", "sqlite:///./demo.db"),
+        database_url=_get(
+            "DATABASE_URL",
+            "postgresql+psycopg://postgres:postgres@localhost:5432/ccais",
+        ),
         web_origin=_get("WEB_ORIGIN", "http://localhost:5173"),
         dryrun_max_messages=max_msgs,
     )
